@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ventas">
@@ -20,12 +20,13 @@
 :root{color-scheme:light dark;--bg:#fff;--ink:#111;--mute:#5d5f60;--line:#e4e4e4;--card:#f5f5f4;--field:#b8f5d0;--fieldInk:#0b2a18;--warn:#c4361c}
 @media(prefers-color-scheme:dark){:root{--bg:#0d0e0e;--ink:#f1f1f1;--mute:#a2a6a8;--line:#262828;--card:#171919;--field:#0d0e0e;--fieldInk:#b8f5d0}}
 *{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .num,h2{font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 h2{font-size:24px;line-height:1.1;margin:0 0 14px}
 h3{font-size:18px;margin:0 0 8px}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:3px solid #2a8a55;outline-offset:2px}
 .top{background:var(--field);color:var(--fieldInk);padding:calc(env(safe-area-inset-top) + 14px) max(5vw,16px) 16px;border-bottom:1px solid var(--line)}
 .top .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;max-width:1000px;margin:auto}
@@ -85,6 +86,7 @@ input[type=text],input[type=number],input[type=date]{font-size:16px;min-height:4
 .aviso{background:#fff4d6;color:#4a3800;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:15px}
 .aviso[hidden]{display:none}
 .aviso a{color:inherit;font-weight:600}
+.ticket{white-space:pre-wrap;font-size:20px;line-height:1.5;font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
 pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav.tabs a{display:grid;place-items:center;min-height:58px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:600}
@@ -110,11 +112,9 @@ input[type=file]{display:none}
   </section>
 
   <section class="vista" id="v-corte">
-    <h2>Corte del día</h2>
-    <div id="corte"></div>
-    <div class="acciones"><button class="btn pri" id="copiar">Copiar resumen</button><button class="btn" id="compartir">Compartir</button></div>
+    <div class="ticket" id="corte"></div>
+    <div class="acciones"><button class="btn pri" id="copiar">Copiar resumen</button></div>
     <p class="mut" id="copiado" style="margin-top:8px"></p>
-    <pre id="txt"></pre>
   </section>
 
   <section class="vista" id="v-historial">
@@ -150,7 +150,7 @@ input[type=file]{display:none}
       </div>
       <p class="mut" id="msgResp"></p>
     </div>
-    <p class="mut" style="text-align:center">Versión 3</p>
+    <p class="mut" style="text-align:center">Versión 4</p>
   </section>
 </main>
 <nav class="tabs">
@@ -219,11 +219,16 @@ function tablaDia(d){
   const{t,n}=totales(d);
   return`<table><thead><tr><th>Producto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(l.nombre)}</td><td class="n">${l.n}</td><td class="n">${esc(mxn.format(l.precio))}</td><td class="n">${esc(mxn.format(l.n*l.precio))}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${n}</td><td></td><td class="n">${esc(mxn.format(t))}</td></tr></tfoot></table>`;
 }
+function pesos(v){const r=Math.round(v*100)/100;return'$'+r.toLocaleString('es-MX',{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2})}
 function textoCorte(d){
-  const{t,n}=totales(d);
-  return[`Corte del ${largo(d.fecha)}`,'',...lineasOrden(d).map(l=>`${l.nombre}: ${l.n} x ${mxn.format(l.precio)} = ${mxn.format(l.n*l.precio)}`),'',`Artículos: ${n}`,`TOTAL: ${mxn.format(t)}`].join('\n');
+  const f=parseF(d.fecha),dn=f.toLocaleDateString('es-MX',{weekday:'long'}),mn=f.toLocaleDateString('es-MX',{month:'long'});
+  const por={};for(const l of Object.values(d.lineas||{})){if(l.n<=0)continue;const x=por[l.pid]||(por[l.pid]={nombre:l.nombre,n:0,imp:0});x.n+=l.n;x.imp+=l.n*l.precio;x.nombre=l.nombre}
+  const ls=Object.values(por).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const cab=dn.charAt(0).toUpperCase()+dn.slice(1)+' '+pad(f.getDate())+' de '+mn;
+  if(!ls.length)return cab+'\n\nSin ventas todavía';
+  return[cab,...ls.map(l=>`${l.n} ${l.nombre} ${pesos(l.imp)}`),'',`Total: ${pesos(totales(d).t)}`].join('\n');
 }
-function renderCorte(){$('corte').innerHTML=tablaDia(dia());$('txt').textContent=textoCorte(dia())}
+function renderCorte(){$('corte').textContent=textoCorte(dia())}
 function renderHist(){
   const de=$('desde').value||'0000',ha=$('hasta').value||'9999';
   const lista=Object.values(S.dias).filter(d=>d.fecha>=de&&d.fecha<=ha&&totales(d).n>0).sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -270,8 +275,7 @@ $('grid').addEventListener('click',e=>{
   if(e.target.closest('.add'))vender(pid);
 });
 $('deshacer').addEventListener('click',()=>{const d=dia();if(d.mov.length)quitarMov(d.mov.length-1)});
-$('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(textoCorte(dia()));$('copiado').textContent='Resumen copiado. Pégalo en WhatsApp o en tus notas.'}catch(e){$('copiado').textContent='No se pudo copiar: mantén presionado el texto de abajo para copiarlo.'}});
-$('compartir').addEventListener('click',async()=>{try{await navigator.share({text:textoCorte(dia())})}catch(e){if(e&&e.name!=='AbortError')$('copiado').textContent='Este teléfono no permite compartir desde aquí; usa Copiar.'}});
+$('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(textoCorte(dia()));$('copiado').textContent='Resumen copiado. Pégalo en WhatsApp o en tus notas.'}catch(e){$('copiado').textContent='No se pudo copiar: mantén presionado el texto de arriba para copiarlo.'}});
 $('desde').addEventListener('change',renderHist);$('hasta').addEventListener('change',renderHist);
 
 /* ---------- Productos ---------- */
