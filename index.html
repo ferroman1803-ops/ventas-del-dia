@@ -140,7 +140,7 @@ input[type=file]{display:none}
 
     <h2 id="respaldo">Respaldo</h2>
     <div class="caja">
-      <p class="mut" style="color:var(--ink)">Todo se guarda en este iPhone y funciona sin internet. Para no perder nada si cambias o pierdes el teléfono, guarda un respaldo en Archivos o iCloud de vez en cuando.</p>
+      <p class="mut" style="color:var(--ink)">Todo se guarda en este iPhone y funciona sin internet. Opcional: guarda un respaldo en Archivos o iCloud si vas a cambiar de teléfono o borrar la app.</p>
       <p class="mut" id="ultResp"></p>
       <div class="acciones" style="margin:0">
         <button class="btn pri" id="bResp">Guardar respaldo</button>
@@ -246,7 +246,7 @@ function renderAviso(){
   if(hayVentas&&dias>7){a.hidden=false;a.innerHTML=S.respaldo?'Hace más de una semana que no guardas un respaldo. <a href="#productos" data-go="respaldo">Guardar respaldo</a>':'Te recomiendo guardar un respaldo en Archivos o iCloud. <a href="#productos" data-go="respaldo">Guardar respaldo</a>'}
   else a.hidden=true;
 }
-function renderTodo(){renderTop();renderVenta();renderCorte();renderHist();renderProductos();renderAviso()}
+function renderTodo(){renderTop();renderVenta();renderCorte();renderHist();renderProductos()}
 
 /* ---------- Ventas ---------- */
 function vender(pid){
